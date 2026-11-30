@@ -2,7 +2,7 @@
 
 为 [candy-go](https://github.com/rock339/candy-go) 提供 OpenWrt 支持：LuCI 管理界面、procd 后台服务、UCI 配置和基于 rpcd 的最小权限控制。candy-go 是 [candy](https://github.com/lanthora/candy) 组网客户端的 Go 重构版，服务端由 [cacao](https://github.com/lanthora/cacao) 提供。
 
-当前版本：**0.1.0**
+当前版本：**0.1.1**
 
 ## 特性
 
@@ -18,7 +18,7 @@
 
 | 项目 | 要求 |
 | --- | --- |
-| OpenWrt | 24.10 或更新版本（需要 Go 1.22+ 构建环境） |
+| OpenWrt | 24.10 或更新版本（需要 Go 1.22+ 构建环境，建议 Go 1.25+） |
 | 内核模块 | `kmod-tun`（软件包自动依赖） |
 | 运行权限 | root（创建 TUN、配置地址和路由） |
 | 服务端 | cacao，支持 `ws://` 与 `wss://` |
@@ -151,7 +151,7 @@ uci commit candy
 
 ```json
 {
-  "version": "0.1.0",
+  "version": "0.1.1",
   "pid": 12345,
   "started_at": "2026-11-30T12:00:00+08:00",
   "updated_at": "2026-11-30T12:00:10+08:00",
@@ -217,7 +217,7 @@ go vet ./...
 go test ./...
 ```
 
-`candy-go` 软件包使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.1.0`。
+`candy-go` 软件包使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.1.1`。
 
 ## 故障排查
 
@@ -231,6 +231,12 @@ go test ./...
 | 修改配置后未生效 | 执行 `/etc/init.d/candy restart`，或在 LuCI 中重新保存并应用 |
 
 ## 版本
+
+**0.1.1**
+
+- 跟进 candy-go v0.1.1：TUN 读取缓冲区复用、WebSocket 帧大小限制、报文/路由队列上限、STUN IPv4 校验、退出竞态、路由地址规范化、连接退避修复。
+- 升级 `candy-go` 软件包源码基线到 `4fc9e6b`，并重新适配 OpenWrt 补丁。
+- 版本号更新为 0.1.1。
 
 **0.1.0**
 

@@ -77,10 +77,10 @@ index c2f870e..63a5755 100644
 +	}
  }
 diff --git a/internal/client/client.go b/internal/client/client.go
-index bccd5f8..7bbabad 100644
+index 45a0e8f..d1495f6 100644
 --- a/internal/client/client.go
 +++ b/internal/client/client.go
-@@ -72,6 +72,29 @@ func (c *Client) Address() core.IP4 { return c.tun.GetIP() }
+@@ -74,6 +74,29 @@ func (c *Client) Address() core.IP4 { return c.tun.GetIP() }
  // TunCIDR returns the CIDR assigned to the TUN interface.
  func (c *Client) TunCIDR() string { return c.ws.TunCIDR() }
  
@@ -156,7 +156,7 @@ index 6cbe8dd..d1f8fa0 100644
  		// Server-side options handled by cacao; accepted for compatibility.
  	case "tun":
 diff --git a/internal/peer/manager.go b/internal/peer/manager.go
-index 88b21cb..9a11e1a 100644
+index e1cc4e5..0d403fb 100644
 --- a/internal/peer/manager.go
 +++ b/internal/peer/manager.go
 @@ -78,6 +78,7 @@ type Manager struct {
@@ -165,9 +165,9 @@ index 88b21cb..9a11e1a 100644
  	aead    cipher.AEAD
 +	stateMu sync.RWMutex
  
- 	discoveryDisabled atomic.Bool
- 	localP2PDisabled  atomic.Bool
-@@ -130,7 +131,17 @@ func clampRouteCost(cost int) int {
+ 	localP2PDisabled atomic.Bool
+ 	startOnce        sync.Once
+@@ -127,7 +128,17 @@ func clampRouteCost(cost int) int {
  // Password returns the shared password used for key derivation.
  func (m *Manager) Password() string { return m.password }
  
@@ -186,7 +186,7 @@ index 88b21cb..9a11e1a 100644
  
  // Run resolves the STUN server and starts the peer message loop.
  func (m *Manager) Run(host core.Host) error {
-@@ -257,13 +268,15 @@ func (m *Manager) handleTunAddr(data []byte) error {
+@@ -252,13 +263,15 @@ func (m *Manager) handleTunAddr(data []byte) error {
  	if err != nil {
  		return err
  	}
@@ -203,7 +203,7 @@ index 88b21cb..9a11e1a 100644
  	return nil
  }
  
-@@ -366,7 +379,7 @@ func (m *Manager) pollLoop(conn *net.UDPConn) {
+@@ -368,7 +381,7 @@ func (m *Manager) pollLoop(conn *net.UDPConn) {
  			m.handleStunResponse(data)
  			continue
  		}
@@ -212,7 +212,7 @@ index 88b21cb..9a11e1a 100644
  			m.handleMessage(plaintext, address)
  		}
  	}
-@@ -625,6 +638,18 @@ func (m *Manager) snapshotPeers() []*Peer {
+@@ -627,6 +640,18 @@ func (m *Manager) snapshotPeers() []*Peer {
  	return peers
  }
  
@@ -299,18 +299,18 @@ index 0000000..71085be
 +	}
 +}
 diff --git a/internal/tun/tun.go b/internal/tun/tun.go
-index 64af70a..500917e 100644
+index 599a4ae..7da7cb1 100644
 --- a/internal/tun/tun.go
 +++ b/internal/tun/tun.go
-@@ -94,6 +94,14 @@ func (t *Tun) GetMask() core.IP4 {
+@@ -96,6 +96,14 @@ func (t *Tun) GetMask() core.IP4 {
  	return t.mask
  }
  
 +// DeviceName returns the name of the active TUN interface, or an empty string
 +// before the interface has been created.
 +func (t *Tun) DeviceName() string {
-+	t.mu.Lock()
-+	defer t.mu.Unlock()
++	t.mu.RLock()
++	defer t.mu.RUnlock()
 +	return t.devName
 +}
 +
@@ -368,7 +368,7 @@ index 108a45b..3c827a4 100644
  
  func stateName(name string) string {
 diff --git a/internal/version/version.go b/internal/version/version.go
-index dc3e033..5dc8e7f 100644
+index e3f7e32..64e278c 100644
 --- a/internal/version/version.go
 +++ b/internal/version/version.go
 @@ -4,5 +4,6 @@
@@ -376,15 +376,15 @@ index dc3e033..5dc8e7f 100644
  package version
  
 -// Version is the release version of this client.
--const Version = "0.1.0"
+-const Version = "0.1.1"
 +// Version is the release version of this client. It is a variable so package
 +// builds can override it with -ldflags "-X .../version.Version=<version>".
-+var Version = "0.1.0"
++var Version = "0.1.1"
 diff --git a/internal/websocket/client.go b/internal/websocket/client.go
-index dd5de24..17784a6 100644
+index a37a67a..733ce15 100644
 --- a/internal/websocket/client.go
 +++ b/internal/websocket/client.go
-@@ -155,6 +155,11 @@ func (c *Client) TunCIDR() string {
+@@ -159,6 +159,11 @@ func (c *Client) TunCIDR() string {
  	return c.tunCidr
  }
  
