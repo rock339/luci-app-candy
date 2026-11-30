@@ -131,6 +131,8 @@ uci commit candy
 | `route` | 中继路由开销 | `0` | `0` 表示关闭中继 |
 | `port` | P2P UDP 端口 | `0` | `0` 表示由内核分配 |
 | `localhost` | 本地 IPv4 地址 | 空 | 留空自动探测 |
+| `insecure` | 跳过 TLS 校验 | `0` | 关闭 `wss://` 证书校验，仅用于调试 |
+| `ca` | CA 证书文件 | 空 | PEM CA 证书，用于校验 `wss://` 服务端 |
 | `mtu` | MTU | `1400` | 范围 576-9000 |
 | `connections` | WebSocket 连接数 | `1` | 范围 1-8 |
 | `debug` | 调试日志 | `0` | 写入 `/var/log/candy/app.log` |
@@ -152,7 +154,7 @@ uci commit candy
 
 ```json
 {
-  "version": "0.1.4",
+  "version": "0.1.5",
   "pid": 12345,
   "started_at": "2026-11-30T12:00:00+08:00",
   "updated_at": "2026-11-30T12:00:10+08:00",
@@ -167,6 +169,7 @@ uci commit candy
   "strict": false,
   "discovery": 0,
   "route_cost": 0,
+  "insecure_tls": false,
   "interface": "candy",
   "address": "192.168.202.2",
   "cidr": "192.168.202.2/24",
@@ -187,7 +190,7 @@ uci commit candy
 - **密码传递**：密码不再通过命令行参数传递，避免本机用户通过 `/proc/<pid>/cmdline` 读取。
 - **运行身份**：守护进程需要 root 或 `CAP_NET_ADMIN`，因为它要创建 TUN、配置地址并写入路由。
 - **认证**：密码参与 SHA-256 认证与 P2P 密钥派生，请使用强密码。
-- **TLS**：上游客户端对 `wss://` 不校验证书（等价 `VERIFY_NONE`），仅应在可信网络中使用。
+- **TLS**：candy-go v0.1.5 起默认校验 `wss://` 证书。自签证书请通过 `ca` 指定 PEM CA，或显式启用 `insecure` 关闭校验（不推荐）。
 - **时间同步**：认证哈希包含时间戳，设备时间偏差过大时会导致认证失败，请确保 NTP 正常。
 - **防火墙**：固定 `port` 时，如需提升 P2P 直连成功率，可在防火墙中放行对应 UDP 入站端口；使用随机端口或仅中继时无需放行。
 
@@ -219,7 +222,7 @@ go vet ./...
 go test ./...
 ```
 
-`candy-go` 软件包（`0.1.4-2`）使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.1.4`。
+`candy-go` 软件包（`0.1.5-1`）使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.1.5`。
 
 ## 故障排查
 
@@ -236,12 +239,18 @@ go test ./...
 
 **0.1.5**
 
+- 跟进 candy-go v0.1.5（`1dde774`）：`wss://` 默认校验证书，新增 `--ca` / `--insecure`。
+- STUN 响应校验源地址与 transaction ID；DHCP 响应校验时间戳与密码哈希。
+- STUN/DNS/UDP 初始化失败时降级为 WebSocket 中继，不再中断已建立的隧道。
+- 重连改为 1-30 秒指数退避；地址变化持续持久化；TUN 地址变化时重新配置设备。
+- 状态文件名清洗路径分隔符并追加哈希，避免路径穿越与重名。
+- LuCI 新增“跳过 TLS 校验”和“CA 证书文件”选项，概览显示 TLS 校验状态。
 - 安全加固：密码改为通过 `/var/run/candy/password`（`0600`，目录 `0700`）和 `--password-file` 传递，不再出现在进程 argv 中。
 - 加强 init 校验：IPv4 CIDR 每段限制 0-255、掩码 0-32，并拒绝前导零和空段。
 - `strict`、`debug` 改用 `config_get_bool`，兼容 `1/true/on`。
 - 服务启动时校正 `/etc/config/candy` 为 `0600`，降低配置被重写后权限漂移的风险。
 - 补丁将 `--status`、`--state-dir`、`--password-file` 登记为带值参数，避免配置文件路径预扫描误判。
-- `candy-go` 包版本为 `0.1.4-2`，`luci-app-candy` 版本为 `0.1.5-1`。
+- `candy-go` 包版本为 `0.1.5-1`，`luci-app-candy` 版本为 `0.1.5-1`。
 
 **0.1.4**
 

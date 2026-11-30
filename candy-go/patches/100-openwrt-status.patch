@@ -1,8 +1,8 @@
 diff --git a/cmd/candy/main.go b/cmd/candy/main.go
-index 1fe8064..90c2cfe 100644
+index a31c2eb..74392bd 100644
 --- a/cmd/candy/main.go
 +++ b/cmd/candy/main.go
-@@ -17,6 +17,7 @@ import (
+@@ -16,6 +16,7 @@ import (
  
  	"github.com/rock339/candy-go/internal/client"
  	"github.com/rock339/candy-go/internal/config"
@@ -10,23 +10,22 @@ index 1fe8064..90c2cfe 100644
  	"github.com/rock339/candy-go/internal/utils"
  	"github.com/rock339/candy-go/internal/version"
  )
-@@ -50,6 +51,8 @@ func main() {
+@@ -49,12 +50,24 @@ func main() {
  
  	utils.Infof("candy-go %s starting", version.Version)
  
-+	started := time.Now()
++	daemonStarted := time.Now()
 +
  	signals := make(chan os.Signal, 1)
  	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
  
-@@ -57,6 +60,16 @@ func main() {
+ 	var current atomic.Pointer[client.Client]
  	var stopped atomic.Bool
- 	var saveOnce sync.Once
  
 +	if cfg.StatusPath != "" {
 +		go func() {
 +			for !stopped.Load() {
-+				writeStatus(cfg, started, current.Load())
++				writeStatus(cfg, daemonStarted, current.Load())
 +				time.Sleep(2 * time.Second)
 +			}
 +			status.Remove(cfg.StatusPath)
@@ -36,7 +35,7 @@ index 1fe8064..90c2cfe 100644
  	go func() {
  		<-signals
  		stopped.Store(true)
-@@ -104,4 +117,39 @@ func main() {
+@@ -122,6 +135,42 @@ func main() {
  	}
  
  	utils.Infof("candy-go stopped")
@@ -61,6 +60,7 @@ index 1fe8064..90c2cfe 100644
 +		Strict:      cfg.Strict,
 +		Discovery:   cfg.Discovery,
 +		RouteCost:   cfg.RouteCost,
++		InsecureTLS: cfg.InsecureTLS,
 +	}
 +	if c != nil {
 +		stats := c.RuntimeStats()
@@ -76,8 +76,10 @@ index 1fe8064..90c2cfe 100644
 +		utils.Debugf("write status file failed: %v", err)
 +	}
  }
+ 
+ func sleepWithStop(delay time.Duration, stopped *atomic.Bool) bool {
 diff --git a/internal/client/client.go b/internal/client/client.go
-index bff1766..f6d0012 100644
+index b03bbf1..e3cb1b6 100644
 --- a/internal/client/client.go
 +++ b/internal/client/client.go
 @@ -74,6 +74,29 @@ func (c *Client) Address() core.IP4 { return c.tun.GetIP() }
@@ -111,7 +113,7 @@ index bff1766..f6d0012 100644
  func (c *Client) Run() {
  	c.running.Store(true)
 diff --git a/internal/config/config.go b/internal/config/config.go
-index 0a63261..5aad7b6 100644
+index 5f18a75..38c8948 100644
 --- a/internal/config/config.go
 +++ b/internal/config/config.go
 @@ -18,12 +18,15 @@ import (
@@ -136,7 +138,7 @@ index 0a63261..5aad7b6 100644
  
  	Name        string
  	Tun         string
-@@ -72,6 +75,7 @@ func Parse(args []string) (Config, error) {
+@@ -74,6 +77,7 @@ func Parse(args []string) (Config, error) {
  	fs.StringVar(&cfg.WebSocket, "w", cfg.WebSocket, "WebSocket signaling address (shorthand)")
  	fs.StringVar(&cfg.Password, "password", cfg.Password, "shared password used for authentication and P2P encryption")
  	fs.StringVar(&cfg.Password, "p", cfg.Password, "shared password (shorthand)")
@@ -144,7 +146,7 @@ index 0a63261..5aad7b6 100644
  	fs.StringVar(&cfg.Name, "name", cfg.Name, "TUN interface name suffix")
  	fs.StringVar(&cfg.Name, "n", cfg.Name, "TUN interface name suffix (shorthand)")
  	fs.StringVar(&cfg.Tun, "tun", cfg.Tun, "static TUN address in CIDR notation; omit to request a DHCP address")
-@@ -89,6 +93,8 @@ func Parse(args []string) (Config, error) {
+@@ -93,6 +97,8 @@ func Parse(args []string) (Config, error) {
  	fs.BoolVar(&cfg.NoTimestamp, "no-timestamp", cfg.NoTimestamp, "omit timestamps from log lines")
  	fs.BoolVar(&cfg.Debug, "debug", cfg.Debug, "enable debug logging")
  	fs.StringVar(&cfg.LogDir, "logdir", cfg.LogDir, "write logs to <dir>/app.log instead of stderr")
@@ -153,7 +155,7 @@ index 0a63261..5aad7b6 100644
  	fs.BoolVar(&cfg.ShowVersion, "version", false, "print version and exit")
  	fs.BoolVar(&cfg.ShowVersion, "v", false, "print version and exit (shorthand)")
  
-@@ -108,6 +114,14 @@ func Parse(args []string) (Config, error) {
+@@ -112,6 +118,14 @@ func Parse(args []string) (Config, error) {
  		return cfg, nil
  	}
  
@@ -168,7 +170,7 @@ index 0a63261..5aad7b6 100644
  	if cfg.Mode == "server" {
  		return cfg, errors.New("server mode is not part of candy-go; deploy cacao instead")
  	}
-@@ -125,6 +139,7 @@ func Parse(args []string) (Config, error) {
+@@ -129,6 +143,7 @@ func Parse(args []string) (Config, error) {
  		}
  	}
  
@@ -176,50 +178,37 @@ index 0a63261..5aad7b6 100644
  	cfg.VMAC = utils.VirtualMAC(cfg.Name)
  	cfg.Expt = utils.LoadTunAddress(cfg.Name)
  	return cfg, nil
-@@ -162,7 +177,9 @@ func flagTakesValue(arg string) bool {
+@@ -166,7 +181,9 @@ func flagTakesValue(arg string) bool {
  	case "-m", "--mode", "-w", "--websocket", "-p", "--password",
  		"-n", "--name", "-t", "--tun", "-s", "--stun", "--port",
  		"--connections", "--mtu", "-r", "--route", "--discovery",
--		"--localhost", "--logdir":
-+		"--localhost", "--logdir",
+-		"--localhost", "--ca", "-ca", "--logdir":
++		"--localhost", "--ca", "-ca", "--logdir",
 +		"--status", "-status", "--state-dir", "-state-dir",
 +		"--password-file", "-password-file":
  		return true
  	}
  	return false
-@@ -215,6 +232,8 @@ func applyKey(cfg *Config, key, value string) error {
+@@ -219,6 +236,14 @@ func applyKey(cfg *Config, key, value string) error {
  		cfg.WebSocket = value
  	case "password":
  		cfg.Password = value
 +	case "password-file":
 +		cfg.PasswordFile = value
- 	case "debug":
- 		cfg.Debug = value == "true"
- 	case "dhcp", "sdwan":
-@@ -230,10 +249,17 @@ func applyKey(cfg *Config, key, value string) error {
- 	case "logdir":
- 		cfg.LogDir = value
- 	case "storage":
--		// The state directory is fixed at /var/lib/candy.
-+		// The state directory is fixed at /var/lib/candy on upstream. The
-+		// OpenWrt build adds --state-dir / state-dir on top of this.
- 		if value != "/var/lib/candy" {
- 			utils.Warnf("storage is fixed at /var/lib/candy, ignoring %q", value)
- 		}
 +	case "status":
 +		cfg.StatusPath = value
 +	case "state-dir":
 +		cfg.StateDir = value
 +	case "no-timestamp":
 +		cfg.NoTimestamp = value == "true"
- 	case "localhost":
- 		cfg.Localhost = value
- 	case "discovery":
+ 	case "debug":
+ 		cfg.Debug = value == "true"
+ 	case "dhcp", "sdwan":
 diff --git a/internal/peer/manager.go b/internal/peer/manager.go
-index 06a3d14..c4c1698 100644
+index 7e6c181..8f95a9c 100644
 --- a/internal/peer/manager.go
 +++ b/internal/peer/manager.go
-@@ -648,6 +648,18 @@ func (m *Manager) snapshotPeers() []*Peer {
+@@ -665,6 +665,18 @@ func (m *Manager) snapshotPeers() []*Peer {
  	return peers
  }
  
@@ -240,10 +229,10 @@ index 06a3d14..c4c1698 100644
  	for _, p := range m.snapshotPeers() {
 diff --git a/internal/status/status.go b/internal/status/status.go
 new file mode 100644
-index 0000000..71085be
+index 0000000..3f53e1d
 --- /dev/null
 +++ b/internal/status/status.go
-@@ -0,0 +1,61 @@
+@@ -0,0 +1,62 @@
 +// SPDX-License-Identifier: GPL-3.0-or-later
 +
 +// Package status publishes a machine readable runtime snapshot for management
@@ -273,6 +262,7 @@ index 0000000..71085be
 +	Strict          bool   `json:"strict"`
 +	Discovery       int    `json:"discovery"`
 +	RouteCost       int    `json:"route_cost"`
++	InsecureTLS     bool   `json:"insecure_tls"`
 +	Interface       string `json:"interface"`
 +	Address         string `json:"address"`
 +	CIDR            string `json:"cidr"`
@@ -306,7 +296,7 @@ index 0000000..71085be
 +	}
 +}
 diff --git a/internal/tun/tun.go b/internal/tun/tun.go
-index 2b2168e..2c1f94b 100644
+index b5f0e48..f905ffb 100644
 --- a/internal/tun/tun.go
 +++ b/internal/tun/tun.go
 @@ -96,6 +96,14 @@ func (t *Tun) GetMask() core.IP4 {
@@ -325,10 +315,10 @@ index 2b2168e..2c1f94b 100644
  	defer t.wg.Done()
  	for t.host.Running() {
 diff --git a/internal/utils/storage.go b/internal/utils/storage.go
-index 108a45b..3c827a4 100644
+index 986b220..52a33a1 100644
 --- a/internal/utils/storage.go
 +++ b/internal/utils/storage.go
-@@ -6,21 +6,41 @@ import (
+@@ -8,21 +8,41 @@ import (
  	"os"
  	"path/filepath"
  	"strings"
@@ -373,12 +363,12 @@ index 108a45b..3c827a4 100644
 +	return filepath.Join(root, subdir)
  }
  
- func stateName(name string) string {
+ const maxStateNameLength = 64
 diff --git a/internal/websocket/client.go b/internal/websocket/client.go
-index b3cd76d..922d844 100644
+index c946a81..6a1aa20 100644
 --- a/internal/websocket/client.go
 +++ b/internal/websocket/client.go
-@@ -164,6 +164,11 @@ func (c *Client) TunCIDR() string {
+@@ -200,6 +200,11 @@ func (c *Client) TunCIDR() string {
  	return c.tunCidr
  }
  

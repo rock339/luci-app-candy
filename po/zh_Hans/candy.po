@@ -16,6 +16,9 @@ msgstr "高级"
 msgid "Basic"
 msgstr "基本"
 
+msgid "CA certificate file"
+msgstr "CA 证书文件"
+
 msgid "Candy Go"
 msgstr "Candy Go"
 
@@ -30,6 +33,9 @@ msgstr "命令执行失败"
 
 msgid "Configure the candy-go mesh VPN client. The server side is provided by cacao."
 msgstr "配置 candy-go 组网客户端。服务端由 cacao 提供。"
+
+msgid "Disable certificate verification for wss://. Only use this for debugging."
+msgstr "关闭 wss:// 证书校验，仅用于调试。"
 
 msgid "Debug logging"
 msgstr "调试日志"
@@ -139,6 +145,15 @@ msgstr "用于认证与 P2P 加密的共享密码。"
 msgid "Signaling server"
 msgstr "信令服务器"
 
+msgid "Skip TLS verification"
+msgstr "跳过 TLS 校验"
+
+msgid "Skipped"
+msgstr "已跳过"
+
+msgid "PEM CA bundle used to verify wss:// servers, for example /etc/candy-ca.pem."
+msgstr "用于校验 wss:// 服务端的 PEM CA 证书，例如 /etc/candy-ca.pem。"
+
 msgid "Start"
 msgstr "启动"
 
@@ -178,6 +193,9 @@ msgstr "客户端尚未运行。请完成配置后点击“启动”。"
 msgid "Tunnel address"
 msgstr "隧道地址"
 
+msgid "TLS verification"
+msgstr "TLS 校验"
+
 msgid "Tunnel mode"
 msgstr "地址模式"
 
@@ -189,6 +207,9 @@ msgstr "NAT 穿透使用的 STUN 地址，例如 stun://stun.canets.org。"
 
 msgid "Use 1-9 letters, digits, \"-\" or \"_\"."
 msgstr "仅可使用 1-9 个字母、数字、“-”或“_”。"
+
+msgid "Use an absolute path."
+msgstr "请使用绝对路径。"
 
 msgid "Version"
 msgstr "版本"

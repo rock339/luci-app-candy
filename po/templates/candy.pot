@@ -198,3 +198,24 @@ msgstr ""
 
 msgid "%d / %d connected"
 msgstr ""
+
+msgid "CA certificate file"
+msgstr ""
+
+msgid "Disable certificate verification for wss://. Only use this for debugging."
+msgstr ""
+
+msgid "PEM CA bundle used to verify wss:// servers, for example /etc/candy-ca.pem."
+msgstr ""
+
+msgid "Skip TLS verification"
+msgstr ""
+
+msgid "Skipped"
+msgstr ""
+
+msgid "TLS verification"
+msgstr ""
+
+msgid "Use an absolute path."
+msgstr ""

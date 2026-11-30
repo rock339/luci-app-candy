@@ -109,6 +109,7 @@ return view.extend({
 			rows.push(row(_('Tunnel address'), text(status.cidr || status.address)));
 			rows.push(row(_('Interface'), text(status.interface)));
 			rows.push(row(_('Signaling server'), text(status.websocket)));
+			rows.push(row(_('TLS verification'), status.insecure_tls ? _('Skipped') : _('Enabled')));
 			rows.push(row(_('Tunnel mode'), status.tun ? _('Static') : _('DHCP')));
 			rows.push(row(_('Virtual MAC'), text(status.vmac)));
 			rows.push(row(_('MTU'), text(status.mtu)));

@@ -103,6 +103,22 @@ return view.extend({
 		o.datatype = 'ip4addr';
 		o.rmempty = true;
 
+		o = s.taboption('advanced', form.Flag, 'insecure', _('Skip TLS verification'),
+			_('Disable certificate verification for wss://. Only use this for debugging.'));
+		o.default = '0';
+		o.rmempty = false;
+
+		o = s.taboption('advanced', form.Value, 'ca', _('CA certificate file'),
+			_('PEM CA bundle used to verify wss:// servers, for example /etc/candy-ca.pem.'));
+		o.placeholder = '/etc/candy-ca.pem';
+		o.rmempty = true;
+		o.validate = function(section_id, value) {
+			if (value && value.charAt(0) !== '/')
+				return _('Use an absolute path.');
+
+			return true;
+		};
+
 		o = s.taboption('advanced', form.Flag, 'strict', _('Strict packet checks'),
 			_('Drop packets whose source or destination is outside the tunnel network.'));
 		o.default = '0';
