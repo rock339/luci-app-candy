@@ -1,0 +1,23 @@
+{
+	"luci-app-candy": {
+		"description": "Grant access to the Candy Go LuCI application",
+		"read": {
+			"uci": [ "candy" ],
+			"ubus": {
+				"service": [ "list" ]
+			},
+			"file": {
+				"/var/run/candy/*": [ "read", "list" ],
+				"/usr/libexec/candy-logtail *": [ "exec" ]
+			}
+		},
+		"write": {
+			"uci": [ "candy" ],
+			"file": {
+				"/etc/init.d/candy start": [ "exec" ],
+				"/etc/init.d/candy stop": [ "exec" ],
+				"/etc/init.d/candy restart": [ "exec" ]
+			}
+		}
+	}
+}

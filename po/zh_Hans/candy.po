@@ -1,0 +1,209 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-candy 0.1.0\n"
+"PO-Revision-Date: 2026-11-30 12:00+0800\n"
+"Last-Translator: rock339\n"
+"Language-Team: Chinese (Simplified)\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Advanced"
+msgstr "高级"
+
+msgid "Basic"
+msgstr "基本"
+
+msgid "Candy Go"
+msgstr "Candy Go"
+
+msgid "CIDR address, for example 192.168.202.1/24. Leave empty to request an address from the server (DHCP)."
+msgstr "CIDR 地址，例如 192.168.202.1/24。留空则向服务器请求地址（DHCP）。"
+
+msgid "Client"
+msgstr "客户端"
+
+msgid "Command failed"
+msgstr "命令执行失败"
+
+msgid "Configure the candy-go mesh VPN client. The server side is provided by cacao."
+msgstr "配置 candy-go 组网客户端。服务端由 cacao 提供。"
+
+msgid "Debug logging"
+msgstr "调试日志"
+
+msgid "DHCP"
+msgstr "DHCP"
+
+msgid "Disabled"
+msgstr "已禁用"
+
+msgid "Discovery interval"
+msgstr "主动发现间隔"
+
+msgid "Drop packets whose source or destination is outside the tunnel network."
+msgstr "丢弃源地址或目的地址不在隧道网段内的报文。"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Enabled"
+msgstr "已启用"
+
+msgid "Hint"
+msgstr "提示"
+
+msgid "Interface"
+msgstr "接口"
+
+msgid "Interface suffix"
+msgstr "接口名后缀"
+
+msgid "Invalid STUN URI. It must start with stun://."
+msgstr "STUN 地址无效，必须以 stun:// 开头。"
+
+msgid "Invalid WebSocket address. It must start with ws:// or wss://."
+msgstr "WebSocket 地址无效，必须以 ws:// 或 wss:// 开头。"
+
+msgid "IPv4 address used for peering. Leave empty to detect it automatically."
+msgstr "用于 P2P 组网的本地 IPv4 地址。留空则自动探测。"
+
+msgid "Last 200 lines from /var/log/candy/app.log."
+msgstr "显示 /var/log/candy/app.log 的最后 200 行。"
+
+msgid "Local IPv4 address"
+msgstr "本地 IPv4 地址"
+
+msgid "Local UDP port used for peer-to-peer traffic. 0 lets the kernel choose a port."
+msgstr "P2P 使用的本地 UDP 端口。0 表示由系统分配。"
+
+msgid "MTU"
+msgstr "MTU"
+
+msgid "MTU of the TUN interface."
+msgstr "TUN 接口的 MTU。"
+
+msgid "No log output yet."
+msgstr "暂无日志输出。"
+
+msgid "Number of signaling connections used for relayed traffic."
+msgstr "用于中继流量的信令连接数。"
+
+msgid "P2P UDP port"
+msgstr "P2P UDP 端口"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Peers"
+msgstr "节点"
+
+msgid "Periodic peer discovery interval in seconds. 0 disables it."
+msgstr "主动发现间隔（秒），0 表示关闭。"
+
+msgid "PID"
+msgstr "PID"
+
+msgid "Recent log"
+msgstr "最近日志"
+
+msgid "Relay data connections"
+msgstr "中继数据连接"
+
+msgid "Relay route cost"
+msgstr "中继路由开销"
+
+msgid "Relay routing cost. 0 disables relaying."
+msgstr "中继路由开销，0 表示关闭中继。"
+
+msgid "Restart"
+msgstr "重启"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Runtime status of the candy-go mesh VPN client."
+msgstr "candy-go 组网客户端的运行状态。"
+
+msgid "Service"
+msgstr "服务"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Shared password used for authentication and peer-to-peer encryption."
+msgstr "用于认证与 P2P 加密的共享密码。"
+
+msgid "Signaling server"
+msgstr "信令服务器"
+
+msgid "Start"
+msgstr "启动"
+
+msgid "Start candy-go automatically and keep it running."
+msgstr "开机自动启动 candy-go 并保持运行。"
+
+msgid "Start on boot"
+msgstr "开机自启"
+
+msgid "Started at"
+msgstr "启动时间"
+
+msgid "Static"
+msgstr "静态"
+
+msgid "Static tunnel address"
+msgstr "静态隧道地址"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "STUN server"
+msgstr "STUN 服务器"
+
+msgid "Strict packet checks"
+msgstr "严格报文校验"
+
+msgid "The TUN interface is named candy-<suffix>. Leave empty to use \"candy\"."
+msgstr "TUN 接口名为 candy-<后缀>。留空时使用“candy”。"
+
+msgid "The client is not running. Configure it and press Start."
+msgstr "客户端尚未运行。请完成配置后点击“启动”。"
+
+msgid "Tunnel address"
+msgstr "隧道地址"
+
+msgid "Tunnel mode"
+msgstr "地址模式"
+
+msgid "Uptime"
+msgstr "运行时长"
+
+msgid "URI used for NAT traversal, for example stun://stun.canets.org."
+msgstr "NAT 穿透使用的 STUN 地址，例如 stun://stun.canets.org。"
+
+msgid "Use 1-9 letters, digits, \"-\" or \"_\"."
+msgstr "仅可使用 1-9 个字母、数字、“-”或“_”。"
+
+msgid "Version"
+msgstr "版本"
+
+msgid "Virtual MAC"
+msgstr "虚拟 MAC"
+
+msgid "WebSocket address of the cacao server, for example wss://canets.org/username."
+msgstr "cacao 服务端的 WebSocket 地址，例如 wss://canets.org/username。"
+
+msgid "WebSocket connections"
+msgstr "WebSocket 连接数"
+
+msgid "Write verbose debug messages to /var/log/candy/app.log."
+msgstr "将详细调试日志写入 /var/log/candy/app.log。"
+
+msgid "%d / %d connected"
+msgstr "%d / %d 已连接"

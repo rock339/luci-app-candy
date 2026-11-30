@@ -1,0 +1,15 @@
+#!/bin/sh
+# Print the last N lines of the candy-go log for the LuCI frontend.
+# The line count is validated to keep the RPC reply small.
+
+LOG_FILE=/var/log/candy/app.log
+LINES="${1:-200}"
+
+case "$LINES" in
+	''|*[!0-9]*) LINES=200 ;;
+esac
+
+[ "$LINES" -gt 500 ] && LINES=500
+[ -f "$LOG_FILE" ] || exit 0
+
+tail -n "$LINES" "$LOG_FILE" 2>/dev/null

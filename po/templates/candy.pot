@@ -1,0 +1,200 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Advanced"
+msgstr ""
+
+msgid "Basic"
+msgstr ""
+
+msgid "Candy Go"
+msgstr ""
+
+msgid "CIDR address, for example 192.168.202.1/24. Leave empty to request an address from the server (DHCP)."
+msgstr ""
+
+msgid "Client"
+msgstr ""
+
+msgid "Command failed"
+msgstr ""
+
+msgid "Configure the candy-go mesh VPN client. The server side is provided by cacao."
+msgstr ""
+
+msgid "Debug logging"
+msgstr ""
+
+msgid "DHCP"
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "Discovery interval"
+msgstr ""
+
+msgid "Drop packets whose source or destination is outside the tunnel network."
+msgstr ""
+
+msgid "Enable"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Hint"
+msgstr ""
+
+msgid "Interface"
+msgstr ""
+
+msgid "Interface suffix"
+msgstr ""
+
+msgid "Invalid STUN URI. It must start with stun://."
+msgstr ""
+
+msgid "Invalid WebSocket address. It must start with ws:// or wss://."
+msgstr ""
+
+msgid "IPv4 address used for peering. Leave empty to detect it automatically."
+msgstr ""
+
+msgid "Last 200 lines from /var/log/candy/app.log."
+msgstr ""
+
+msgid "Local IPv4 address"
+msgstr ""
+
+msgid "Local UDP port used for peer-to-peer traffic. 0 lets the kernel choose a port."
+msgstr ""
+
+msgid "MTU"
+msgstr ""
+
+msgid "MTU of the TUN interface."
+msgstr ""
+
+msgid "No log output yet."
+msgstr ""
+
+msgid "Number of signaling connections used for relayed traffic."
+msgstr ""
+
+msgid "P2P UDP port"
+msgstr ""
+
+msgid "Password"
+msgstr ""
+
+msgid "Peers"
+msgstr ""
+
+msgid "Periodic peer discovery interval in seconds. 0 disables it."
+msgstr ""
+
+msgid "PID"
+msgstr ""
+
+msgid "Recent log"
+msgstr ""
+
+msgid "Relay data connections"
+msgstr ""
+
+msgid "Relay route cost"
+msgstr ""
+
+msgid "Relay routing cost. 0 disables relaying."
+msgstr ""
+
+msgid "Restart"
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Runtime status of the candy-go mesh VPN client."
+msgstr ""
+
+msgid "Service"
+msgstr ""
+
+msgid "Settings"
+msgstr ""
+
+msgid "Shared password used for authentication and peer-to-peer encryption."
+msgstr ""
+
+msgid "Signaling server"
+msgstr ""
+
+msgid "Start"
+msgstr ""
+
+msgid "Start candy-go automatically and keep it running."
+msgstr ""
+
+msgid "Start on boot"
+msgstr ""
+
+msgid "Started at"
+msgstr ""
+
+msgid "Static"
+msgstr ""
+
+msgid "Static tunnel address"
+msgstr ""
+
+msgid "Stop"
+msgstr ""
+
+msgid "Stopped"
+msgstr ""
+
+msgid "STUN server"
+msgstr ""
+
+msgid "Strict packet checks"
+msgstr ""
+
+msgid "The TUN interface is named candy-<suffix>. Leave empty to use \"candy\"."
+msgstr ""
+
+msgid "The client is not running. Configure it and press Start."
+msgstr ""
+
+msgid "Tunnel address"
+msgstr ""
+
+msgid "Tunnel mode"
+msgstr ""
+
+msgid "Uptime"
+msgstr ""
+
+msgid "URI used for NAT traversal, for example stun://stun.canets.org."
+msgstr ""
+
+msgid "Use 1-9 letters, digits, \"-\" or \"_\"."
+msgstr ""
+
+msgid "Version"
+msgstr ""
+
+msgid "Virtual MAC"
+msgstr ""
+
+msgid "WebSocket address of the cacao server, for example wss://canets.org/username."
+msgstr ""
+
+msgid "WebSocket connections"
+msgstr ""
+
+msgid "Write verbose debug messages to /var/log/candy/app.log."
+msgstr ""
+
+msgid "%d / %d connected"
+msgstr ""

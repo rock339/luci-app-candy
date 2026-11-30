@@ -1,0 +1,6 @@
+#!/bin/sh
+# Enable the procd service once. The UCI "enabled" option is the single switch
+# that decides whether the daemon actually starts at boot or on reload.
+[ -x /etc/init.d/candy ] && /etc/init.d/candy enable
+chmod 0600 /etc/config/candy 2>/dev/null
+exit 0

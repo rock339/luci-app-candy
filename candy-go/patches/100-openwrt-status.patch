@@ -1,0 +1,398 @@
+diff --git a/cmd/candy/main.go b/cmd/candy/main.go
+index c2f870e..63a5755 100644
+--- a/cmd/candy/main.go
++++ b/cmd/candy/main.go
+@@ -17,6 +17,7 @@ import (
+ 
+ 	"github.com/rock339/candy-go/internal/client"
+ 	"github.com/rock339/candy-go/internal/config"
++	"github.com/rock339/candy-go/internal/status"
+ 	"github.com/rock339/candy-go/internal/utils"
+ 	"github.com/rock339/candy-go/internal/version"
+ )
+@@ -50,6 +51,8 @@ func main() {
+ 
+ 	utils.Infof("candy-go %s starting", version.Version)
+ 
++	started := time.Now()
++
+ 	signals := make(chan os.Signal, 1)
+ 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM)
+ 
+@@ -57,6 +60,16 @@ func main() {
+ 	var stopped atomic.Bool
+ 	var saveOnce sync.Once
+ 
++	if cfg.StatusPath != "" {
++		go func() {
++			for !stopped.Load() {
++				writeStatus(cfg, started, current.Load())
++				time.Sleep(2 * time.Second)
++			}
++			status.Remove(cfg.StatusPath)
++		}()
++	}
++
+ 	go func() {
+ 		<-signals
+ 		stopped.Store(true)
+@@ -99,4 +112,39 @@ func main() {
+ 	}
+ 
+ 	utils.Infof("candy-go stopped")
++	if cfg.StatusPath != "" {
++		status.Remove(cfg.StatusPath)
++	}
++}
++
++func writeStatus(cfg config.Config, started time.Time, c *client.Client) {
++	snapshot := status.Snapshot{
++		Version:     version.Version,
++		PID:         os.Getpid(),
++		StartedAt:   started.Format(time.RFC3339),
++		UpdatedAt:   time.Now().Format(time.RFC3339),
++		Uptime:      int64(time.Since(started).Seconds()),
++		Name:        cfg.Name,
++		WebSocket:   cfg.WebSocket,
++		Tun:         cfg.Tun,
++		VMAC:        cfg.VMAC,
++		MTU:         cfg.MTU,
++		Connections: cfg.Connections,
++		Strict:      cfg.Strict,
++		Discovery:   cfg.Discovery,
++		RouteCost:   cfg.RouteCost,
++	}
++	if c != nil {
++		stats := c.RuntimeStats()
++		snapshot.Running = c.Running()
++		snapshot.Interface = stats.Interface
++		snapshot.Address = stats.Address
++		snapshot.CIDR = stats.CIDR
++		snapshot.Peers = stats.Peers
++		snapshot.PeersConnected = stats.PeersConnected
++		snapshot.DataConnections = stats.DataConnections
++	}
++	if err := status.Write(cfg.StatusPath, snapshot); err != nil {
++		utils.Debugf("write status file failed: %v", err)
++	}
+ }
+diff --git a/internal/client/client.go b/internal/client/client.go
+index bccd5f8..7bbabad 100644
+--- a/internal/client/client.go
++++ b/internal/client/client.go
+@@ -72,6 +72,29 @@ func (c *Client) Address() core.IP4 { return c.tun.GetIP() }
+ // TunCIDR returns the CIDR assigned to the TUN interface.
+ func (c *Client) TunCIDR() string { return c.ws.TunCIDR() }
+ 
++// RuntimeStats is a point in time view of the client state exposed to status
++// reporters and management interfaces such as LuCI.
++type RuntimeStats struct {
++	Interface       string
++	Address         string
++	CIDR            string
++	Peers           int
++	PeersConnected  int
++	DataConnections int
++}
++
++// RuntimeStats collects a consistent snapshot of the client counters.
++func (c *Client) RuntimeStats() RuntimeStats {
++	stats := RuntimeStats{
++		Interface: c.tun.DeviceName(),
++		Address:   c.tun.GetIP().String(),
++		CIDR:      c.ws.TunCIDR(),
++	}
++	stats.Peers, stats.PeersConnected = c.peer.PeerStats()
++	stats.DataConnections = c.ws.DataConnections()
++	return stats
++}
++
+ // Run starts the client and blocks until the connection is closed.
+ func (c *Client) Run() {
+ 	c.running.Store(true)
+diff --git a/internal/config/config.go b/internal/config/config.go
+index 6cbe8dd..d1f8fa0 100644
+--- a/internal/config/config.go
++++ b/internal/config/config.go
+@@ -23,6 +23,8 @@ type Config struct {
+ 	Debug       bool
+ 	NoTimestamp bool
+ 	LogDir      string
++	StatusPath  string
++	StateDir    string
+ 
+ 	Name        string
+ 	Tun         string
+@@ -88,6 +90,8 @@ func Parse(args []string) (Config, error) {
+ 	fs.BoolVar(&cfg.NoTimestamp, "no-timestamp", cfg.NoTimestamp, "omit timestamps from log lines")
+ 	fs.BoolVar(&cfg.Debug, "debug", cfg.Debug, "enable debug logging")
+ 	fs.StringVar(&cfg.LogDir, "logdir", cfg.LogDir, "write logs to <dir>/app.log instead of stderr")
++	fs.StringVar(&cfg.StatusPath, "status", cfg.StatusPath, "write a JSON runtime status snapshot to this path")
++	fs.StringVar(&cfg.StateDir, "state-dir", cfg.StateDir, "directory used to persist the address and virtual MAC")
+ 	fs.BoolVar(&cfg.ShowVersion, "version", false, "print version and exit")
+ 	fs.BoolVar(&cfg.ShowVersion, "v", false, "print version and exit (shorthand)")
+ 
+@@ -119,6 +123,7 @@ func Parse(args []string) (Config, error) {
+ 		return cfg, errors.New("websocket address is required")
+ 	}
+ 
++	utils.SetStorageRoot(cfg.StateDir)
+ 	cfg.VMAC = utils.VirtualMAC(cfg.Name)
+ 	cfg.Expt = utils.LoadTunAddress(cfg.Name)
+ 	return cfg, nil
+@@ -190,6 +195,14 @@ func applyKey(cfg *Config, key, value string) error {
+ 		cfg.Password = value
+ 	case "debug":
+ 		cfg.Debug = value == "true"
++	case "logdir":
++		cfg.LogDir = value
++	case "status":
++		cfg.StatusPath = value
++	case "state-dir":
++		cfg.StateDir = value
++	case "no-timestamp":
++		cfg.NoTimestamp = value == "true"
+ 	case "dhcp", "sdwan":
+ 		// Server-side options handled by cacao; accepted for compatibility.
+ 	case "tun":
+diff --git a/internal/peer/manager.go b/internal/peer/manager.go
+index 88b21cb..9a11e1a 100644
+--- a/internal/peer/manager.go
++++ b/internal/peer/manager.go
+@@ -78,6 +78,7 @@ type Manager struct {
+ 
+ 	tunAddr core.Address
+ 	aead    cipher.AEAD
++	stateMu sync.RWMutex
+ 
+ 	discoveryDisabled atomic.Bool
+ 	localP2PDisabled  atomic.Bool
+@@ -130,7 +131,17 @@ func clampRouteCost(cost int) int {
+ // Password returns the shared password used for key derivation.
+ func (m *Manager) Password() string { return m.password }
+ 
+-func (m *Manager) getTunIP() core.IP4 { return m.tunAddr.Host }
++func (m *Manager) getTunIP() core.IP4 {
++	m.stateMu.RLock()
++	defer m.stateMu.RUnlock()
++	return m.tunAddr.Host
++}
++
++func (m *Manager) getAEAD() cipher.AEAD {
++	m.stateMu.RLock()
++	defer m.stateMu.RUnlock()
++	return m.aead
++}
+ 
+ // Run resolves the STUN server and starts the peer message loop.
+ func (m *Manager) Run(host core.Host) error {
+@@ -257,13 +268,15 @@ func (m *Manager) handleTunAddr(data []byte) error {
+ 	if err != nil {
+ 		return err
+ 	}
+-	m.tunAddr = addr
+ 	key := deriveKey(m.password, addr.Host)
+ 	aead, err := newGCM(key)
+ 	if err != nil {
+ 		return err
+ 	}
++	m.stateMu.Lock()
++	m.tunAddr = addr
+ 	m.aead = aead
++	m.stateMu.Unlock()
+ 	return nil
+ }
+ 
+@@ -366,7 +379,7 @@ func (m *Manager) pollLoop(conn *net.UDPConn) {
+ 			m.handleStunResponse(data)
+ 			continue
+ 		}
+-		if plaintext, err := decryptGCM(m.aead, data); err == nil {
++		if plaintext, err := decryptGCM(m.getAEAD(), data); err == nil {
+ 			m.handleMessage(plaintext, address)
+ 		}
+ 	}
+@@ -625,6 +638,18 @@ func (m *Manager) snapshotPeers() []*Peer {
+ 	return peers
+ }
+ 
++// PeerStats returns the number of known peers and how many of them currently
++// have an established connection.
++func (m *Manager) PeerStats() (total, connected int) {
++	peers := m.snapshotPeers()
++	for _, p := range peers {
++		if _, ok := p.IsConnected(); ok {
++			connected++
++		}
++	}
++	return len(peers), connected
++}
++
+ func (m *Manager) sendRtMessage(dst core.IP4, rtt int32) {
+ 	message := newRoute(dst, m.getTunIP(), rtt, m.routeCost)
+ 	for _, p := range m.snapshotPeers() {
+diff --git a/internal/status/status.go b/internal/status/status.go
+new file mode 100644
+index 0000000..71085be
+--- /dev/null
++++ b/internal/status/status.go
+@@ -0,0 +1,61 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++
++// Package status publishes a machine readable runtime snapshot for management
++// interfaces such as the LuCI application shipped with the OpenWrt package.
++package status
++
++import (
++	"encoding/json"
++	"os"
++	"path/filepath"
++)
++
++// Snapshot is the JSON document written to the configured status path.
++type Snapshot struct {
++	Version         string `json:"version"`
++	PID             int    `json:"pid"`
++	StartedAt       string `json:"started_at"`
++	UpdatedAt       string `json:"updated_at"`
++	Uptime          int64  `json:"uptime"`
++	Running         bool   `json:"running"`
++	Name            string `json:"name"`
++	WebSocket       string `json:"websocket"`
++	Tun             string `json:"tun"`
++	VMAC            string `json:"vmac"`
++	MTU             int    `json:"mtu"`
++	Connections     int    `json:"connections"`
++	Strict          bool   `json:"strict"`
++	Discovery       int    `json:"discovery"`
++	RouteCost       int    `json:"route_cost"`
++	Interface       string `json:"interface"`
++	Address         string `json:"address"`
++	CIDR            string `json:"cidr"`
++	Peers           int    `json:"peers"`
++	PeersConnected  int    `json:"peers_connected"`
++	DataConnections int    `json:"data_connections"`
++}
++
++// Write atomically writes snapshot to path, creating the parent directory when
++// needed.
++func Write(path string, snapshot Snapshot) error {
++	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
++		return err
++	}
++	data, err := json.MarshalIndent(snapshot, "", "  ")
++	if err != nil {
++		return err
++	}
++	data = append(data, '\n')
++	tmp := path + ".tmp"
++	if err := os.WriteFile(tmp, data, 0o644); err != nil {
++		return err
++	}
++	return os.Rename(tmp, path)
++}
++
++// Remove deletes a stale status file.
++func Remove(path string) {
++	if path != "" {
++		_ = os.Remove(path)
++	}
++}
+diff --git a/internal/tun/tun.go b/internal/tun/tun.go
+index 64af70a..500917e 100644
+--- a/internal/tun/tun.go
++++ b/internal/tun/tun.go
+@@ -94,6 +94,14 @@ func (t *Tun) GetMask() core.IP4 {
+ 	return t.mask
+ }
+ 
++// DeviceName returns the name of the active TUN interface, or an empty string
++// before the interface has been created.
++func (t *Tun) DeviceName() string {
++	t.mu.Lock()
++	defer t.mu.Unlock()
++	return t.devName
++}
++
+ func (t *Tun) msgLoop() {
+ 	defer t.wg.Done()
+ 	for t.host.Running() {
+diff --git a/internal/utils/storage.go b/internal/utils/storage.go
+index 108a45b..3c827a4 100644
+--- a/internal/utils/storage.go
++++ b/internal/utils/storage.go
+@@ -6,21 +6,41 @@ import (
+ 	"os"
+ 	"path/filepath"
+ 	"strings"
++	"sync"
+ )
+ 
+ // vmacSize is the number of hexadecimal characters stored for a virtual MAC.
+ const vmacSize = 16
+ 
+-// storageRoot is the candy state directory used by the original Linux client.
+-const storageRoot = "/var/lib/candy"
++// storageRoot defaults to the state directory used by the original Linux
++// client. OpenWrt overrides it with --state-dir because /var is a tmpfs there.
++var (
++	storageMu   sync.RWMutex
++	storageRoot = "/var/lib/candy"
++)
++
++// SetStorageRoot changes the directory used to persist the tunnel address and
++// virtual MAC. An empty value restores the default.
++func SetStorageRoot(dir string) {
++	storageMu.Lock()
++	defer storageMu.Unlock()
++	if dir == "" {
++		storageRoot = "/var/lib/candy"
++		return
++	}
++	storageRoot = dir
++}
+ 
+ // StorageDirectory returns the candy state directory, optionally joined with
+ // subdir.
+ func StorageDirectory(subdir string) string {
++	storageMu.RLock()
++	root := storageRoot
++	storageMu.RUnlock()
+ 	if subdir == "" {
+-		return storageRoot
++		return root
+ 	}
+-	return filepath.Join(storageRoot, subdir)
++	return filepath.Join(root, subdir)
+ }
+ 
+ func stateName(name string) string {
+diff --git a/internal/version/version.go b/internal/version/version.go
+index dc3e033..5dc8e7f 100644
+--- a/internal/version/version.go
++++ b/internal/version/version.go
+@@ -4,5 +4,6 @@
+ // messages.
+ package version
+ 
+-// Version is the release version of this client.
+-const Version = "0.1.0"
++// Version is the release version of this client. It is a variable so package
++// builds can override it with -ldflags "-X .../version.Version=<version>".
++var Version = "0.1.0"
+diff --git a/internal/websocket/client.go b/internal/websocket/client.go
+index dd5de24..17784a6 100644
+--- a/internal/websocket/client.go
++++ b/internal/websocket/client.go
+@@ -155,6 +155,11 @@ func (c *Client) TunCIDR() string {
+ 	return c.tunCidr
+ }
+ 
++// DataConnections returns the number of active relay data connections.
++func (c *Client) DataConnections() int {
++	return int(c.relay.connections.Load())
++}
++
+ func (c *Client) getTunCidr() string {
+ 	return c.TunCIDR()
+ }
