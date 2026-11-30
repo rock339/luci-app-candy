@@ -7,12 +7,12 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=candy-go
-PKG_VERSION:=0.1.2
+PKG_VERSION:=0.1.4
 PKG_RELEASE:=1
 
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_URL:=https://github.com/rock339/candy-go.git
-PKG_SOURCE_VERSION:=15213654a3c54b0718d1a8abd9d169fd43cb728a
+PKG_SOURCE_VERSION:=ea1cdeab74a94d0264a8cd8072424dcba730bce0
 PKG_MIRROR_HASH:=skip
 
 PKG_LICENSE:=GPL-3.0-or-later

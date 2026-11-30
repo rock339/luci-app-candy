@@ -111,10 +111,10 @@ index bff1766..f6d0012 100644
  func (c *Client) Run() {
  	c.running.Store(true)
 diff --git a/internal/config/config.go b/internal/config/config.go
-index 3b55624..a69115b 100644
+index 0a63261..bc9a075 100644
 --- a/internal/config/config.go
 +++ b/internal/config/config.go
-@@ -23,6 +23,8 @@ type Config struct {
+@@ -24,6 +24,8 @@ type Config struct {
  	Debug       bool
  	NoTimestamp bool
  	LogDir      string
@@ -123,7 +123,7 @@ index 3b55624..a69115b 100644
  
  	Name        string
  	Tun         string
-@@ -88,6 +90,8 @@ func Parse(args []string) (Config, error) {
+@@ -89,6 +91,8 @@ func Parse(args []string) (Config, error) {
  	fs.BoolVar(&cfg.NoTimestamp, "no-timestamp", cfg.NoTimestamp, "omit timestamps from log lines")
  	fs.BoolVar(&cfg.Debug, "debug", cfg.Debug, "enable debug logging")
  	fs.StringVar(&cfg.LogDir, "logdir", cfg.LogDir, "write logs to <dir>/app.log instead of stderr")
@@ -132,34 +132,38 @@ index 3b55624..a69115b 100644
  	fs.BoolVar(&cfg.ShowVersion, "version", false, "print version and exit")
  	fs.BoolVar(&cfg.ShowVersion, "v", false, "print version and exit (shorthand)")
  
-@@ -119,6 +123,7 @@ func Parse(args []string) (Config, error) {
- 		return cfg, errors.New("websocket address is required")
+@@ -125,6 +129,7 @@ func Parse(args []string) (Config, error) {
+ 		}
  	}
  
 +	utils.SetStorageRoot(cfg.StateDir)
  	cfg.VMAC = utils.VirtualMAC(cfg.Name)
  	cfg.Expt = utils.LoadTunAddress(cfg.Name)
  	return cfg, nil
-@@ -192,6 +197,14 @@ func applyKey(cfg *Config, key, value string) error {
- 		cfg.Password = value
- 	case "debug":
- 		cfg.Debug = value == "true"
-+	case "logdir":
-+		cfg.LogDir = value
+@@ -230,10 +235,17 @@ func applyKey(cfg *Config, key, value string) error {
+ 	case "logdir":
+ 		cfg.LogDir = value
+ 	case "storage":
+-		// The state directory is fixed at /var/lib/candy.
++		// The state directory is fixed at /var/lib/candy on upstream. The
++		// OpenWrt build adds --state-dir / state-dir on top of this.
+ 		if value != "/var/lib/candy" {
+ 			utils.Warnf("storage is fixed at /var/lib/candy, ignoring %q", value)
+ 		}
 +	case "status":
 +		cfg.StatusPath = value
 +	case "state-dir":
 +		cfg.StateDir = value
 +	case "no-timestamp":
 +		cfg.NoTimestamp = value == "true"
- 	case "dhcp", "sdwan":
- 		// Server-side options handled by cacao; accepted for compatibility.
- 	case "tun":
+ 	case "localhost":
+ 		cfg.Localhost = value
+ 	case "discovery":
 diff --git a/internal/peer/manager.go b/internal/peer/manager.go
-index 5f84e65..b9540dc 100644
+index 06a3d14..c4c1698 100644
 --- a/internal/peer/manager.go
 +++ b/internal/peer/manager.go
-@@ -638,6 +638,18 @@ func (m *Manager) snapshotPeers() []*Peer {
+@@ -648,6 +648,18 @@ func (m *Manager) snapshotPeers() []*Peer {
  	return peers
  }
  
@@ -246,7 +250,7 @@ index 0000000..71085be
 +	}
 +}
 diff --git a/internal/tun/tun.go b/internal/tun/tun.go
-index 599a4ae..7da7cb1 100644
+index 2b2168e..2c1f94b 100644
 --- a/internal/tun/tun.go
 +++ b/internal/tun/tun.go
 @@ -96,6 +96,14 @@ func (t *Tun) GetMask() core.IP4 {
@@ -315,10 +319,10 @@ index 108a45b..3c827a4 100644
  
  func stateName(name string) string {
 diff --git a/internal/websocket/client.go b/internal/websocket/client.go
-index 2a0eb8e..01b1a20 100644
+index b3cd76d..922d844 100644
 --- a/internal/websocket/client.go
 +++ b/internal/websocket/client.go
-@@ -166,6 +166,11 @@ func (c *Client) TunCIDR() string {
+@@ -164,6 +164,11 @@ func (c *Client) TunCIDR() string {
  	return c.tunCidr
  }
  

@@ -2,7 +2,7 @@
 
 为 [candy-go](https://github.com/rock339/candy-go) 提供 OpenWrt 支持：LuCI 管理界面、procd 后台服务、UCI 配置和基于 rpcd 的最小权限控制。candy-go 是 [candy](https://github.com/lanthora/candy) 组网客户端的 Go 重构版，服务端由 [cacao](https://github.com/lanthora/cacao) 提供。
 
-当前版本：**0.1.2**
+当前版本：**0.1.4**
 
 ## 特性
 
@@ -151,7 +151,7 @@ uci commit candy
 
 ```json
 {
-  "version": "0.1.2",
+  "version": "0.1.4",
   "pid": 12345,
   "started_at": "2026-11-30T12:00:00+08:00",
   "updated_at": "2026-11-30T12:00:10+08:00",
@@ -217,7 +217,7 @@ go vet ./...
 go test ./...
 ```
 
-`candy-go` 软件包使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.1.2`。
+`candy-go` 软件包使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.1.4`。
 
 ## 故障排查
 
@@ -231,6 +231,14 @@ go test ./...
 | 修改配置后未生效 | 执行 `/etc/init.d/candy restart`，或在 LuCI 中重新保存并应用 |
 
 ## 版本
+
+**0.1.4**
+
+- 跟进 candy-go 最新提交 `ea1cdea`（v0.1.4，包含 v0.1.3 的变更）。
+- v0.1.3：relay 刷新周期由 60 秒缩短到 5 秒；配置文件支持 `logdir`。
+- v0.1.4：非法 TUN 地址启动即报错；逐包读取 AEAD；重复系统路由不再导致退出；重复 TUN 地址不再重复创建设备；日志轮转错误处理；控制连接 PING 与数据连接超时策略对齐上游。
+- OpenWrt 补丁保持精简，仅保留状态输出、`--state-dir`、运行统计等集成改动。
+- 版本号更新为 0.1.4。
 
 **0.1.2**
 
