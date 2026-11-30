@@ -1,5 +1,6 @@
 *.ipk
 *.apk
 build_dir/
+dist/
 .tmp/
 candy-go/.go_work/
