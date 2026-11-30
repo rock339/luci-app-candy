@@ -3,7 +3,7 @@
 #
 include $(TOPDIR)/rules.mk
 
-PKG_VERSION:=0.1.5
+PKG_VERSION:=0.2.1
 PKG_RELEASE:=1
 
 LUCI_NAME:=luci-app-candy

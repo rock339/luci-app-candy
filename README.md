@@ -2,7 +2,7 @@
 
 为 [candy-go](https://github.com/rock339/candy-go) 提供 OpenWrt 支持：LuCI 管理界面、procd 后台服务、UCI 配置和基于 rpcd 的最小权限控制。candy-go 是 [candy](https://github.com/lanthora/candy) 组网客户端的 Go 重构版，服务端由 [cacao](https://github.com/lanthora/cacao) 提供。
 
-当前版本：**0.1.5**
+当前版本：**0.2.1**
 
 ## 特性
 
@@ -154,7 +154,7 @@ uci commit candy
 
 ```json
 {
-  "version": "0.1.5",
+  "version": "0.2.1",
   "pid": 12345,
   "started_at": "2026-11-30T12:00:00+08:00",
   "updated_at": "2026-11-30T12:00:10+08:00",
@@ -222,7 +222,7 @@ go vet ./...
 go test ./...
 ```
 
-`candy-go` 软件包（`0.1.5-1`）使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.1.5`。
+`candy-go` 软件包（`0.2.1-1`）使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.2.1`。
 
 ## 故障排查
 
@@ -237,9 +237,14 @@ go test ./...
 
 ## 版本
 
+**0.2.1**
+
+- 修复构建可复现性问题：`candy-go` 的 `PKG_SOURCE_VERSION` 由已不在任何 ref 上的 `1dde774` 改为远端 `main` 的 `44b94e4`（两者 tree 一致），避免标准 clone/fetch 取不到对象导致构建失败。
+- 版本号统一更新为 `0.2.1`。
+
 **0.1.5**
 
-- 跟进 candy-go v0.1.5（`1dde774`）：`wss://` 默认校验证书，新增 `--ca` / `--insecure`。
+- 跟进 candy-go v0.1.5（`44b94e4`，上游强推后由 `1dde774` 迁移）：`wss://` 默认校验证书，新增 `--ca` / `--insecure`。
 - STUN 响应校验源地址与 transaction ID；DHCP 响应校验时间戳与密码哈希。
 - STUN/DNS/UDP 初始化失败时降级为 WebSocket 中继，不再中断已建立的隧道。
 - 重连改为 1-30 秒指数退避；地址变化持续持久化；TUN 地址变化时重新配置设备。
