@@ -111,19 +111,40 @@ index bff1766..f6d0012 100644
  func (c *Client) Run() {
  	c.running.Store(true)
 diff --git a/internal/config/config.go b/internal/config/config.go
-index 0a63261..bc9a075 100644
+index 0a63261..5aad7b6 100644
 --- a/internal/config/config.go
 +++ b/internal/config/config.go
-@@ -24,6 +24,8 @@ type Config struct {
- 	Debug       bool
- 	NoTimestamp bool
- 	LogDir      string
-+	StatusPath  string
-+	StateDir    string
+@@ -18,12 +18,15 @@ import (
+ 
+ // Config is the fully resolved client configuration.
+ type Config struct {
+-	Mode        string
+-	WebSocket   string
+-	Password    string
+-	Debug       bool
+-	NoTimestamp bool
+-	LogDir      string
++	Mode         string
++	WebSocket    string
++	Password     string
++	PasswordFile string
++	Debug        bool
++	NoTimestamp  bool
++	LogDir       string
++	StatusPath   string
++	StateDir     string
  
  	Name        string
  	Tun         string
-@@ -89,6 +91,8 @@ func Parse(args []string) (Config, error) {
+@@ -72,6 +75,7 @@ func Parse(args []string) (Config, error) {
+ 	fs.StringVar(&cfg.WebSocket, "w", cfg.WebSocket, "WebSocket signaling address (shorthand)")
+ 	fs.StringVar(&cfg.Password, "password", cfg.Password, "shared password used for authentication and P2P encryption")
+ 	fs.StringVar(&cfg.Password, "p", cfg.Password, "shared password (shorthand)")
++	fs.StringVar(&cfg.PasswordFile, "password-file", cfg.PasswordFile, "read the shared password from this file instead of argv")
+ 	fs.StringVar(&cfg.Name, "name", cfg.Name, "TUN interface name suffix")
+ 	fs.StringVar(&cfg.Name, "n", cfg.Name, "TUN interface name suffix (shorthand)")
+ 	fs.StringVar(&cfg.Tun, "tun", cfg.Tun, "static TUN address in CIDR notation; omit to request a DHCP address")
+@@ -89,6 +93,8 @@ func Parse(args []string) (Config, error) {
  	fs.BoolVar(&cfg.NoTimestamp, "no-timestamp", cfg.NoTimestamp, "omit timestamps from log lines")
  	fs.BoolVar(&cfg.Debug, "debug", cfg.Debug, "enable debug logging")
  	fs.StringVar(&cfg.LogDir, "logdir", cfg.LogDir, "write logs to <dir>/app.log instead of stderr")
@@ -132,7 +153,22 @@ index 0a63261..bc9a075 100644
  	fs.BoolVar(&cfg.ShowVersion, "version", false, "print version and exit")
  	fs.BoolVar(&cfg.ShowVersion, "v", false, "print version and exit (shorthand)")
  
-@@ -125,6 +129,7 @@ func Parse(args []string) (Config, error) {
+@@ -108,6 +114,14 @@ func Parse(args []string) (Config, error) {
+ 		return cfg, nil
+ 	}
+ 
++	if cfg.PasswordFile != "" {
++		data, err := os.ReadFile(cfg.PasswordFile)
++		if err != nil {
++			return cfg, fmt.Errorf("read password file %q: %w", cfg.PasswordFile, err)
++		}
++		cfg.Password = strings.TrimRight(string(data), "\r\n")
++	}
++
+ 	if cfg.Mode == "server" {
+ 		return cfg, errors.New("server mode is not part of candy-go; deploy cacao instead")
+ 	}
+@@ -125,6 +139,7 @@ func Parse(args []string) (Config, error) {
  		}
  	}
  
@@ -140,7 +176,27 @@ index 0a63261..bc9a075 100644
  	cfg.VMAC = utils.VirtualMAC(cfg.Name)
  	cfg.Expt = utils.LoadTunAddress(cfg.Name)
  	return cfg, nil
-@@ -230,10 +235,17 @@ func applyKey(cfg *Config, key, value string) error {
+@@ -162,7 +177,9 @@ func flagTakesValue(arg string) bool {
+ 	case "-m", "--mode", "-w", "--websocket", "-p", "--password",
+ 		"-n", "--name", "-t", "--tun", "-s", "--stun", "--port",
+ 		"--connections", "--mtu", "-r", "--route", "--discovery",
+-		"--localhost", "--logdir":
++		"--localhost", "--logdir",
++		"--status", "-status", "--state-dir", "-state-dir",
++		"--password-file", "-password-file":
+ 		return true
+ 	}
+ 	return false
+@@ -215,6 +232,8 @@ func applyKey(cfg *Config, key, value string) error {
+ 		cfg.WebSocket = value
+ 	case "password":
+ 		cfg.Password = value
++	case "password-file":
++		cfg.PasswordFile = value
+ 	case "debug":
+ 		cfg.Debug = value == "true"
+ 	case "dhcp", "sdwan":
+@@ -230,10 +249,17 @@ func applyKey(cfg *Config, key, value string) error {
  	case "logdir":
  		cfg.LogDir = value
  	case "storage":

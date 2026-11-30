@@ -2,7 +2,7 @@
 
 为 [candy-go](https://github.com/rock339/candy-go) 提供 OpenWrt 支持：LuCI 管理界面、procd 后台服务、UCI 配置和基于 rpcd 的最小权限控制。candy-go 是 [candy](https://github.com/lanthora/candy) 组网客户端的 Go 重构版，服务端由 [cacao](https://github.com/lanthora/cacao) 提供。
 
-当前版本：**0.1.4**
+当前版本：**0.1.5**
 
 ## 特性
 
@@ -135,16 +135,17 @@ uci commit candy
 | `connections` | WebSocket 连接数 | `1` | 范围 1-8 |
 | `debug` | 调试日志 | `0` | 写入 `/var/log/candy/app.log` |
 
-> 密码以明文形式保存在 UCI 配置中，安装脚本会将文件权限设置为 `0600`。
+> 密码以明文形式保存在 UCI 配置中，文件权限为 `0600`。init 脚本会将其写入 `/var/run/candy/password`（`0600`，目录 `0700`）并通过 `--password-file` 传给守护进程，密码不会出现在进程 argv 中。
 
 ## 后台服务
 
 - 服务脚本：`/etc/init.d/candy`（procd 托管）。
 - 可执行文件：`/usr/bin/candy-go`。
-- 启动参数由 UCI 配置生成，启动前会校验 WebSocket 地址、CIDR 和数值范围。
+- 启动参数由 UCI 配置生成，启动前会校验 WebSocket 地址、CIDR（每段 0-255、掩码 0-32）和数值范围；布尔值使用 `config_get_bool` 兼容 `1/true/on`。
 - 配置提交后由 procd 文件触发器自动重载，也可手动执行 `/etc/init.d/candy restart`。
 - 日志：`/var/log/candy/app.log`（位于 tmpfs，重启后清空），单文件 10 MiB，保留 5 个历史文件。
-- 状态文件：`/var/run/candy/status.json`，每 2 秒原子更新。
+- 状态文件：`/var/run/candy/status.json`，每 2 秒原子更新；`/var/run/candy` 权限为 `0700`。
+- 运行态密码文件：`/var/run/candy/password`（`0600`），停止服务时删除。
 - 持久化状态：`/etc/candy/address/<name>` 与 `/etc/candy/vmac/<name>`。OpenWrt 的 `/var` 是内存盘，因此 init 脚本通过 `--state-dir /etc/candy` 将状态保存到 overlay。
 
 状态文件示例：
@@ -182,7 +183,8 @@ uci commit candy
   - 读取 `service list` 与 `/var/run/candy/*`；
   - 执行受限的日志助手 `/usr/libexec/candy-logtail`；
   - 执行 `/etc/init.d/candy start|stop|restart`。
-- **文件权限**：`/etc/config/candy` 为 `0600 root:root`；日志和状态文件仅 root 可写。
+- **文件权限**：`/etc/config/candy` 为 `0600 root:root`，服务启动时会再次校正；`/var/run/candy` 为 `0700`，运行态密码文件为 `0600`。
+- **密码传递**：密码不再通过命令行参数传递，避免本机用户通过 `/proc/<pid>/cmdline` 读取。
 - **运行身份**：守护进程需要 root 或 `CAP_NET_ADMIN`，因为它要创建 TUN、配置地址并写入路由。
 - **认证**：密码参与 SHA-256 认证与 P2P 密钥派生，请使用强密码。
 - **TLS**：上游客户端对 `wss://` 不校验证书（等价 `VERIFY_NONE`），仅应在可信网络中使用。
@@ -217,7 +219,7 @@ go vet ./...
 go test ./...
 ```
 
-`candy-go` 软件包使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.1.4`。
+`candy-go` 软件包（`0.1.4-2`）使用 OpenWrt 的 `golang-package.mk` 交叉编译，并通过 `GO_PKG_LDFLAGS_X` 注入版本号 `0.1.4`。
 
 ## 故障排查
 
@@ -231,6 +233,15 @@ go test ./...
 | 修改配置后未生效 | 执行 `/etc/init.d/candy restart`，或在 LuCI 中重新保存并应用 |
 
 ## 版本
+
+**0.1.5**
+
+- 安全加固：密码改为通过 `/var/run/candy/password`（`0600`，目录 `0700`）和 `--password-file` 传递，不再出现在进程 argv 中。
+- 加强 init 校验：IPv4 CIDR 每段限制 0-255、掩码 0-32，并拒绝前导零和空段。
+- `strict`、`debug` 改用 `config_get_bool`，兼容 `1/true/on`。
+- 服务启动时校正 `/etc/config/candy` 为 `0600`，降低配置被重写后权限漂移的风险。
+- 补丁将 `--status`、`--state-dir`、`--password-file` 登记为带值参数，避免配置文件路径预扫描误判。
+- `candy-go` 包版本为 `0.1.4-2`，`luci-app-candy` 版本为 `0.1.5-1`。
 
 **0.1.4**
 
