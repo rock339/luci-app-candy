@@ -1,6 +1,7 @@
 'use strict';
 'require fs';
 'require rpc';
+'require uci';
 
 var STATUS_PATH = '/var/run/candy/status.json';
 var LOG_HELPER = '/usr/libexec/candy-logtail';
@@ -83,12 +84,22 @@ function formatDate(value) {
 	return date.toLocaleString();
 }
 
+function readOption(name, fallback) {
+	var value = uci.get('candy', 'main', name);
+
+	if (value === undefined || value === null || value === '')
+		return fallback;
+
+	return value;
+}
+
 return {
 	STATUS_PATH: STATUS_PATH,
 	INIT_SCRIPT: INIT_SCRIPT,
 	serviceState: serviceState,
 	readStatus: readStatus,
 	readLog: readLog,
+	readOption: readOption,
 	formatDuration: formatDuration,
 	formatDate: formatDate
 };

@@ -38,7 +38,7 @@ return view.extend({
 	},
 
 	render: function(data) {
-		var enabled = uci.get('candy', 'main', 'enabled') === '1';
+		var enabled = candy.readOption('enabled', '0') === '1';
 
 		this.statusBody = E('tbody', {}, []);
 		this.logView = E('pre', {
@@ -138,7 +138,7 @@ return view.extend({
 			candy.readStatus(),
 			candy.readLog(),
 			uci.load('candy').then(function() {
-				return uci.get('candy', 'main', 'enabled') === '1';
+				return candy.readOption('enabled', '0') === '1';
 			})
 		]).then(function(result) {
 			self.renderStatus(result[0], result[1], result[3]);

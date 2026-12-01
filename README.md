@@ -19,6 +19,7 @@
 | 项目 | 要求 |
 | --- | --- |
 | OpenWrt | 24.10 或更新版本（需要 Go 1.22+ 构建环境，建议 Go 1.25+） |
+| 25.12+ 包格式 | apk v3（`apk add`），不再使用 opkg/ipk |
 | 内核模块 | `kmod-tun`（软件包自动依赖） |
 | 运行权限 | root（创建 TUN、配置地址和路由） |
 | 服务端 | cacao，支持 `ws://` 与 `wss://` |
@@ -84,7 +85,22 @@ cp -r luci-app-candy /path/to/openwrt/package/
 
 随后在 `make menuconfig` 中选中 `luci-app-candy` 和 `candy-go`，正常编译固件或软件包。
 
-### 安装 ipk
+### 直接安装 apk（OpenWrt 25.12+）
+
+25.12 起 OpenWrt 使用 apk v3，opkg 的 ipk 无法安装。从 GitHub Release 下载
+`candy-go_0.2.1-r1_aarch64_generic.apk` 与 `luci-app-candy_0.2.1-r1_noarch.apk`
+后执行：
+
+```sh
+apk add --allow-untrusted ./candy-go_0.2.1-r1_aarch64_generic.apk \
+                         ./luci-app-candy_0.2.1-r1_noarch.apk
+```
+
+`luci-app-candy` 只依赖 `luci-base`、`rpcd` 和 `candy-go`，菜单使用 menu.d + JS
+view，不需要 `luci-compat`。中文翻译（`candy.zh-cn.lmo`）随包安装，界面语言跟随
+LuCI 设置。首次开机或手动执行 `/etc/uci-defaults/99-candy-go` 后会启用服务。
+
+### 安装 ipk（24.10 及更早）
 
 ```sh
 opkg update
@@ -239,6 +255,12 @@ go test ./...
 
 **0.2.1**
 
+- 针对 OpenWrt 25.12 重做并重新发布：提供 apk v3 产物（`candy-go` aarch64 与
+  `luci-app-candy` noarch），不再提供 ipk。
+- 随包编译并安装中文 `.lmo`（`candy.zh-cn.lmo`，同时提供 `zh_Hans` 别名）。
+- 适配 25.12 的 uci 空值不落盘：默认配置不再写入空 `option`，init 与前端都通过
+  显式默认值读取，不依赖空的 `uci get` 结果。
+- 菜单继续使用 menu.d + JS view，并确认运行时不依赖 `luci-compat`。
 - 修复构建可复现性问题：`candy-go` 的 `PKG_SOURCE_VERSION` 由已不在任何 ref 上的 `1dde774` 改为远端 `main` 的 `44b94e4`（两者 tree 一致），避免标准 clone/fetch 取不到对象导致构建失败。
 - 版本号统一更新为 `0.2.1`。
 

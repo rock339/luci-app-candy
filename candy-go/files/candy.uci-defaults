@@ -1,6 +1,16 @@
 #!/bin/sh
 # Enable the procd service once. The UCI "enabled" option is the single switch
 # that decides whether the daemon actually starts at boot or on reload.
+#
+# OpenWrt 25.12 drops empty UCI values on commit, so only non-empty defaults
+# are written here and missing options are left absent on purpose.
 [ -x /etc/init.d/candy ] && /etc/init.d/candy enable
+
+uci -q get candy.main >/dev/null 2>&1 || uci set candy.main=main
+uci -q get candy.main.enabled >/dev/null 2>&1 || uci set candy.main.enabled='0'
+uci -q get candy.main.mtu >/dev/null 2>&1 || uci set candy.main.mtu='1400'
+uci -q get candy.main.connections >/dev/null 2>&1 || uci set candy.main.connections='1'
+uci commit candy
+
 chmod 0600 /etc/config/candy 2>/dev/null
 exit 0

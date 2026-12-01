@@ -69,6 +69,9 @@ start_service() {
 	chmod 0700 "$STATUSDIR" 2>/dev/null
 	rm -f "$PASSFILE"
 
+	# OpenWrt 25.12 does not persist empty UCI values, so every option below is
+	# read through config_get with an explicit default instead of relying on an
+	# empty "uci get" result.
 	config_load candy
 	config_get_bool enabled main enabled 0
 	[ "$enabled" = "1" ] || return 0
@@ -92,7 +95,7 @@ start_service() {
 	case "$websocket" in
 		ws://?*|wss://?*) ;;
 		*)
-			logger -t candy "invalid websocket address: $websocket"
+			logger -t candy "websocket is missing or invalid: ${websocket:-<empty>}"
 			return 1
 			;;
 	esac
