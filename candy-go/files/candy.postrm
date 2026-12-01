@@ -1,0 +1,11 @@
+#!/bin/sh
+# Remove the fw4 zone created by /usr/libexec/candy-firewall. The helper file
+# may already be gone when apk runs post-deinstall, so clean up inline.
+[ -n "$IPKG_INSTROOT" ] && exit 0
+
+uci -q delete firewall.candy && {
+	uci commit firewall
+	/etc/init.d/firewall reload >/dev/null 2>&1
+}
+
+exit 0

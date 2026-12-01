@@ -10,6 +10,7 @@ LOGDIR=/var/log/candy
 STATUSDIR=/var/run/candy
 STATEDIR=/etc/candy
 PASSFILE=$STATUSDIR/password
+FIREWALL=/usr/libexec/candy-firewall
 
 is_uint() {
 	case "$1" in
@@ -118,6 +119,17 @@ start_service() {
 		return 1
 	fi
 
+	# The TUN device is not part of any netifd network, so fw4 would apply its
+	# default REJECT input policy. Register the exact device in a dedicated
+	# zone before the daemon creates it (nftables matches by interface name).
+	if [ -n "$name" ]; then
+		device="candy-$name"
+	else
+		device="candy"
+	fi
+	"$FIREWALL" add "$device" ||
+		logger -t candy "failed to add firewall zone for $device"
+
 	# Never expose the password through the process argument list. The daemon
 	# reads it from a 0600 file in a 0700 runtime directory instead.
 	if [ -n "$password" ]; then
@@ -156,6 +168,17 @@ start_service() {
 
 stop_service() {
 	rm -f "$PASSFILE"
+	"$FIREWALL" del 2>/dev/null
+}
+
+# rc.common's disable() only removes the rc.d symlinks. Drop the firewall zone
+# as well so a disabled service leaves no inbound rules behind.
+disable() {
+	"$FIREWALL" del 2>/dev/null
+
+	name="$(basename "${initscript}")"
+	rm -f "$IPKG_INSTROOT"/etc/rc.d/S??"$name"
+	rm -f "$IPKG_INSTROOT"/etc/rc.d/K??"$name"
 }
 
 reload_service() {

@@ -1,0 +1,64 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# candy-go creates a TUN device that is not attached to any netifd network.
+# Without an explicit fw4 zone such a device falls into the default input
+# policy (REJECT), so peers cannot ping the router or open TCP connections to
+# it. This helper keeps a dedicated zone with that device and removes it again
+# when the service is stopped or the package is uninstalled.
+
+ACTION="$1"
+DEVICE="$2"
+ZONE=candy
+
+ZONE_OK=0
+
+reload_fw() {
+	/etc/init.d/firewall reload >/dev/null 2>&1
+}
+
+zone_matches() {
+	uci -q get "firewall.$ZONE" >/dev/null 2>&1 || return 1
+	[ "$(uci -q get "firewall.$ZONE.name")" = "$ZONE" ] || return 1
+	[ "$(uci -q get "firewall.$ZONE.input")" = "ACCEPT" ] || return 1
+	[ "$(uci -q get "firewall.$ZONE.output")" = "ACCEPT" ] || return 1
+	[ "$(uci -q get "firewall.$ZONE.device")" = "$DEVICE" ] || return 1
+	return 0
+}
+
+add_zone() {
+	[ -n "$DEVICE" ] || DEVICE=candy
+
+	zone_matches && return 0
+
+	uci -q delete "firewall.$ZONE"
+	uci set "firewall.$ZONE=zone"
+	uci set "firewall.$ZONE.name=$ZONE"
+	uci set "firewall.$ZONE.input=ACCEPT"
+	uci set "firewall.$ZONE.output=ACCEPT"
+	uci set "firewall.$ZONE.forward=REJECT"
+	uci add_list "firewall.$ZONE.device=$DEVICE"
+	uci commit firewall
+	reload_fw
+}
+
+del_zone() {
+	uci -q get "firewall.$ZONE" >/dev/null 2>&1 || return 0
+
+	uci -q delete "firewall.$ZONE"
+	uci commit firewall
+	reload_fw
+}
+
+case "$ACTION" in
+	add)
+		add_zone
+		;;
+	del)
+		del_zone
+		;;
+	*)
+		echo "usage: $0 add <device>|del" >&2
+		exit 1
+		;;
+esac

@@ -54,9 +54,21 @@ define Package/candy-go/postinst
 exit 0
 endef
 
+define Package/candy-go/postrm
+#!/bin/sh
+[ -n "$${IPKG_INSTROOT}" ] && exit 0
+uci -q delete firewall.candy && {
+	uci commit firewall
+	/etc/init.d/firewall reload >/dev/null 2>&1
+}
+exit 0
+endef
+
 define Package/candy-go/install
 	$(INSTALL_DIR) $(1)/usr/bin
 	$(INSTALL_BIN) $(GO_PKG_BUILD_BIN_DIR)/candy $(1)/usr/bin/candy-go
+	$(INSTALL_DIR) $(1)/usr/libexec
+	$(INSTALL_BIN) ./files/candy-firewall $(1)/usr/libexec/candy-firewall
 	$(INSTALL_DIR) $(1)/etc/init.d
 	$(INSTALL_BIN) ./files/candy.init $(1)/etc/init.d/candy
 	$(INSTALL_DIR) $(1)/etc/config

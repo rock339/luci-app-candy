@@ -365,7 +365,22 @@ def build_db(meta, files):
         depends,
     ])
 
-    pkg = db.obj([0, info, paths])
+    scripts = 0
+    script_fields = {
+        "pre-install": 2,
+        "post-install": 3,
+        "pre-deinstall": 4,
+        "post-deinstall": 5,
+        "pre-upgrade": 6,
+        "post-upgrade": 7,
+    }
+    if meta.get("scripts"):
+        values = [0] * 8
+        for name, content in meta["scripts"].items():
+            values[script_fields[name]] = db.blob(content)
+        scripts = db.obj(values)
+
+    pkg = db.obj([0, info, paths, scripts])
     db.set_root(pkg)
 
     digest = hashlib.sha256(bytes(db.buf)).digest()
@@ -439,10 +454,12 @@ def main():
 
     candy_files = {
         "/usr/bin/candy-go": PackageFile(0o755, binary, mtime=mtime),
+        "/usr/libexec/candy-firewall": PackageFile(0o755, read("candy-go/files/candy-firewall"), mtime=mtime),
         "/etc/init.d/candy": PackageFile(0o755, read("candy-go/files/candy.init"), mtime=mtime),
         "/etc/config/candy": PackageFile(0o600, read("candy-go/files/candy.config"), mtime=mtime),
         "/etc/uci-defaults/99-candy-go": PackageFile(0o755, read("candy-go/files/candy.uci-defaults"), mtime=mtime),
     }
+    postrm = read("candy-go/files/candy.postrm")
     candy_meta = {
         "name": "candy-go",
         "version": PKG_VERSION,
@@ -454,7 +471,8 @@ def main():
         "url": "https://github.com/rock339/candy-go",
         "depends": ["kmod-tun"],
         "build_time": build_time,
-        "installed_size": sum(len(f.data or b"") for f in candy_files.values()) or 1,
+        "scripts": {"post-deinstall": postrm},
+        "installed_size": sum(len(f.data or b"") for f in candy_files.values()) + len(postrm) or 1,
     }
     candy_apk = os.path.join(out_dir, "candy-go_%s_aarch64_generic.apk" % PKG_VERSION)
 

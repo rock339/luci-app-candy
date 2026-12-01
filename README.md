@@ -8,6 +8,9 @@
 
 - **前台（LuCI）**：运行状态、隧道地址、节点数量、中继连接、实时日志、启动/停止/重启。
 - **后台（procd）**：开机自启、崩溃拉起、配置变更自动重载、参数校验。
+- **防火墙**：启动时自动为 candy TUN 设备创建独立 fw4 zone（input/output 放行），
+  对端可直接 ping 或访问路由器服务；停止、停用或卸载时自动清理该 zone，设备名跟随
+  配置（`name` 为空时为 `candy`，否则为 `candy-<name>`）。
 - **OpenWrt 软件包**：`candy-go` 从上游源码构建，自动应用状态输出补丁，安装 `kmod-tun` 依赖。
 - **权限控制**：独立的 rpcd ACL，仅授予 UCI、服务状态、状态文件和必要 init 操作的权限。
 - **状态输出**：守护进程每 2 秒原子写入 `/var/run/candy/status.json`，供前端展示。
@@ -255,6 +258,10 @@ go test ./...
 
 **0.2.1**
 
+- 修复 candy TUN 入站被拒：设备不属于任何 netifd 网络，fw4 默认 input REJECT，
+  导致对端 ping 显示 Destination Port Unreachable、TCP Connection refused。现在
+  init 启动时自动创建 `firewall.candy` zone（`candy`/`candy-<name>` 设备，
+  input/output ACCEPT），停止、停用与卸载时自动删除并重载防火墙。
 - 针对 OpenWrt 25.12 重做并重新发布：提供 apk v3 产物（`candy-go` aarch64 与
   `luci-app-candy` noarch），不再提供 ipk。
 - 随包编译并安装中文 `.lmo`（`candy.zh-cn.lmo`，同时提供 `zh_Hans` 别名）。
